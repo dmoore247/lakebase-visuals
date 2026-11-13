@@ -495,7 +495,9 @@
   function place(p, t){ const pt = p.path.getPointAtLength(p.len * ease(t)); p.el.setAttribute('transform', `translate(${pt.x},${pt.y})`); }
 
   function flash(id, ms = 500){ const n = $(id); n.classList.add('flash'); after(ms, () => n.classList.remove('flash')); }
-  function badge(id, text, cls = '', ms = 0){ const b = $(id); b.querySelector('text').textContent = text; b.setAttribute('class', 'badge show ' + cls); if (ms) after(ms, () => b.classList.remove('show')); }
+  function badge(id, text, cls = '', ms = 0){ const b = $(id); b.querySelector('text').textContent = text; b.setAttribute('class', 'badge show ' + cls);
+    // only the latest text's timer may hide the badge (an older timer would cut a newer message short)
+    const tok = b._tok = (b._tok || 0) + 1; if (ms) after(ms, () => { if (b._tok === tok) b.classList.remove('show'); }); }
 
   function tick(){
     timers.sort((a, b) => a.at - b.at);
@@ -583,10 +585,11 @@
     });
   }
   // Synced tables: UC source -> managed pipeline -> rows written into Postgres (then the normal write path)
-  function syncRows(){
+  // withBadge = false keeps a stage's own pipeline badge steady (Continuous step); otherwise each batch shows its own
+  function syncRows(withBadge = true){
     flash('uc-src');
     send('p-sync-src', 'sync', 700, {onArrive: () => {
-      flash('pipe'); badge('b-pipe', 'Sync pipeline \u00b7 continuous mode', 'purple', 1500);
+      flash('pipe'); if (withBadge) badge('b-pipe', 'Sync pipeline \u00b7 continuous mode', 'purple', 1500);
       send('p-sync', 'sync', 1500, {onArrive: () => { flash('pg1'); badge('b-pg1', 'Apply synced rows', 'purple', 900); after(500, () => commit()); }});
     }});
   }
@@ -677,7 +680,7 @@
       run(){ every(2200, 8000, () => commit()); every(500, 8600, streamWal);
              after(600, () => pageRead(2)); after(2000, () => pageRead(1)); after(3600, () => pageRead(2)); after(5200, () => pageRead(1)); after(6600, () => pageRead(2)); } },
 
-    { ph: P3A, lv: 3, sub: 'a', t: 'Synced tables: Snapshot', on: ['p-sync-src','p-snap',...WRITE,'p-pr-2'], dur: 30000,
+    { ph: P3A, lv: 3, sub: 'a', t: 'Synced tables: Snapshot', on: ['p-sync-src','p-snap',...WRITE,'p-pr-2'], dur: 23500,
       src: 'Your description (bulk write to layer files, then one transaction via the primary); sync modes: ' + S.sync,
       d: 'Snapshot mode copies the full Unity Catalog table. The pipeline writes the rows directly into layer files in storage, bypassing Postgres, then fires one transaction through the primary.',
       run(){
@@ -686,10 +689,11 @@
         after(1600, () => every(500, 12500, () => { flash('uc-src');
           send('p-sync-src', 'sync', 600, {onArrive: () => { flash('pipe');
             send('p-snap', 'sync', 2400, {onArrive: () => { flash('os-layers'); badge('b-os', 'Snapshot rows \u2192 layer files', 'purple', 900); }}); }}); }));
-        after(17500, () => { badge('b-pipe', 'Snapshot written \u2192 one transaction', 'purple');
+        // finale: the snapshot closes with one small commit through the primary (not a Triggered batch), then the table is readable
+        after(17300, () => { badge('b-pipe', 'Snapshot complete \u00b7 table live', 'purple');
           $('p-snap').classList.remove('on'); ['p-sync','t-sync'].forEach(id => $(id).classList.remove('gone')); $('p-sync').classList.add('on');
-          send('p-sync', 'sync', 1500, {onArrive: () => { flash('pg1'); badge('b-pg1', 'Snapshot transaction', 'purple', 900); after(500, () => commit()); }}); });
-        after(23500, () => pageRead(2, 'SELECT \u2026 user_profiles_synced'));
+          send('p-sync', 'sync', 1500, {onArrive: () => { flash('pg1'); badge('b-pg1', 'Snapshot committed \u00b7 table live', 'purple', 1400); after(500, () => commit()); }}); });
+        after(20500, () => pageRead(2, 'SELECT \u2026 user_profiles_synced'));
       } },
     { ph: P3A, lv: 3, sub: 'b', t: 'Synced tables: Triggered', on: ['p-sync-src','p-sync',...WRITE,'p-pr-2'], dur: 30000, src: S.sync,
       d: 'Triggered mode runs on a schedule or on demand. Each run applies the changes since the last run as one incremental batch, written through the primary, then waits for the next trigger.',
@@ -704,7 +708,7 @@
     { ph: P3A, lv: 3, sub: 'c', t: 'Synced tables: Continuous', on: ['p-sync-src','p-sync',...WRITE,'p-pr-2'], dur: 30000, src: S.sync,
       d: 'Continuous mode streams changes from the Delta source to the primary in a slow, steady flow, keeping the Postgres table within seconds of the source.',
       run(){
-        after(1400, () => { badge('b-pipe', 'Continuous \u00b7 streaming changes', 'purple'); every(1500, 27500, syncRows); });
+        after(1400, () => { badge('b-pipe', 'Continuous \u00b7 streaming changes', 'purple'); every(1500, 27500, () => syncRows(false)); });
         after(10000, () => pageRead(2, 'SELECT \u2026 user_profiles_synced')); after(21000, () => pageRead(2, 'SELECT \u2026 user_profiles_synced'));
       } },
 
