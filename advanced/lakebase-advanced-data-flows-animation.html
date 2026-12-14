@@ -26,7 +26,7 @@
     /* light theme surfaces */
     --page:#EEEDE9;--stage:#F9F7F4;--surface:#FFFFFF;--surface-2:#EEEDE9;--node:#F9F7F4;--chip:#EEEDE9;
     --ink:#0B2026;--muted:#4A5568;--faint:#6B7280;--line:#C4CCD6;--line-soft:#DDE1E6;
-    --flow-idle:#C4CCD6;--q:#0B2026;--badge:#0B2026;
+    --flow-idle:#C4CCD6;--q:#618794;--badge:#0B2026;
     --pg:#0B2026;--pg-flash:#1B5162;--pg-idle:#A0AEC0;--pg-sub:#CBD5E0;
     /* control plane */
     --cp-bg:#0B2026;--cp-line:#1B5162;--cp-chip:#143D4A;--cp-chip-line:#618794;
@@ -51,7 +51,11 @@
   .sub{font-size:17px;fill:var(--muted)}
   .band{fill:var(--surface);stroke:var(--line-soft);stroke-width:1.5}
   .band.s{fill:var(--surface-2)}
-  .bandlbl{font-size:12px;font-weight:700;letter-spacing:.14em;fill:var(--muted)}
+  /* container labels: one style everywhere, 20px in from the box's left edge, baseline 21px below its top */
+  .clabel{font-size:12px;font-weight:700;letter-spacing:.14em;fill:var(--muted)}
+  #clients .clabel{fill:var(--cp-muted)}
+  /* labels inside #core are scaled back up while the core is zoomed out, so every label reads at 12px */
+  #core .clabel{transform-box:view-box;transition:transform var(--dur-entrance) var(--ease-quint)}
   .tier{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
   .tierT{font-size:16px;font-weight:700;fill:var(--ink)}
   .tierD{font-size:11.5px;fill:var(--muted)}
@@ -78,22 +82,26 @@
   .flash.seg rect{fill:color-mix(in srgb,var(--fc) 16%,var(--node));stroke:var(--fc);stroke-dasharray:none}
   .flow{fill:none;stroke:var(--flow-idle);stroke-width:2;marker-end:url(#ah-gray);opacity:.75;transition:stroke var(--dur-state) var(--ease-quart),stroke-width var(--dur-state) var(--ease-quart),opacity var(--dur-state) var(--ease-quart)}
   .flow.ack{stroke-dasharray:5 4}
-  .flow.on{opacity:1;stroke-width:3}
-  .flow.on.wal{stroke:var(--lava);marker-end:url(#ah-wal)}
-  .flow.on.page{stroke:var(--blue);marker-end:url(#ah-page)}
-  .flow.on.layer{stroke:var(--yellow);marker-end:url(#ah-layer)}
-  .flow.on.pq,.flow.on.ack{stroke:var(--green);marker-end:url(#ah-pq)}
-  .flow.on.sync{stroke:var(--purple);marker-end:url(#ah-sync)}
-  .flow.on.cdf{stroke:var(--teal);marker-end:url(#ah-cdf)}
-  .flow.on.dr{stroke:var(--indigo);marker-end:url(#ah-dr)}
-  .flow.on.rt{stroke:var(--rt);marker-end:url(#ah-rt)}
-  .flow.on.q{stroke:var(--q);marker-end:url(#ah-q)}
+  /* a line takes its color only while data is moving on it; at rest it is the muted gray */
+  .flow.live{opacity:1;stroke-width:3}
+  .flow.live.wal{stroke:var(--lava);marker-end:url(#ah-wal)}
+  .flow.live.page{stroke:var(--blue);marker-end:url(#ah-page)}
+  .flow.live.layer{stroke:var(--yellow);marker-end:url(#ah-layer)}
+  .flow.live.pq,.flow.live.ack{stroke:var(--green);marker-end:url(#ah-pq)}
+  .flow.live.sync{stroke:var(--purple);marker-end:url(#ah-sync)}
+  .flow.live.cdf{stroke:var(--teal);marker-end:url(#ah-cdf)}
+  .flow.live.dr{stroke:var(--indigo);marker-end:url(#ah-dr)}
+  .flow.live.rt{stroke:var(--rt);marker-end:url(#ah-rt)}
+  .flow.live.q{stroke:var(--q);marker-end:url(#ah-q)}
+  .flow.live.direct{stroke:var(--green);marker-end:url(#ah-pq)}
+  .flow.live.api{stroke:var(--cp-api);marker-end:url(#ah-api)}
+  .m-api{fill:var(--cp-api)}
+  /* client -> endpoint lines never light up */
+  .flow.rest.live{stroke:var(--flow-idle);stroke-width:2;opacity:.75;marker-end:url(#ah-gray)}
   .m-idle{fill:var(--flow-idle)} .m-q{fill:var(--q)}
   .foot{font-size:11px;fill:var(--faint)}
   /* control plane (always navy) */
   .topbox{fill:var(--cp-bg);stroke:var(--cp-line);stroke-width:1.2}
-  .toplabel{font-size:12px;font-weight:700;letter-spacing:.14em;fill:var(--cp-muted)}
-  .tophead{font-size:17px;font-weight:700;fill:var(--cp-text);text-anchor:middle}
   .topsub{font-size:14px;font-weight:500;fill:var(--cp-ro)}
   .clientChip{--fc:var(--lava)} .clientChip.green{--fc:var(--cp-rw)} .clientChip.api{--fc:var(--cp-api)}
   .clientChip rect{fill:var(--cp-chip);stroke:var(--cp-chip-line);stroke-width:1.2}
@@ -102,7 +110,10 @@
   .clientChip.green text,.clientChip.api text{fill:var(--fc)}
   .flash.clientChip rect{fill:color-mix(in srgb,var(--fc) 28%,var(--cp-chip));stroke:var(--fc)}
   .domain,.epText{font-family:var(--font-mono)}
-  .domain{font-size:11.8px;fill:var(--cp-muted);text-anchor:middle}
+  .domain{font-size:11.8px;fill:var(--cp-muted);text-anchor:middle;paint-order:stroke;stroke:var(--stage);stroke-width:4px;stroke-linejoin:round}
+  #ep-direct,#ep-pool{transition:fill var(--dur-state) var(--ease-quart)}
+  #ep-direct.flash{fill:var(--cp-rw)} #ep-pool.flash{fill:var(--cp-ro)}
+  #ep-api text{transition:fill var(--dur-state) var(--ease-quart)} #ep-api.flash text{fill:var(--cp-text)}
   .epHead{font-size:11px;font-weight:700;letter-spacing:.03em}
   .epHead.rw{fill:var(--cp-rw)}
   .epHead.ro{fill:var(--cp-ro)}
@@ -114,8 +125,8 @@
   .epMid.small{font-size:10px;font-weight:500;fill:var(--cp-muted)}
   .epMid.api{fill:var(--cp-api)}
   .epMid.halo{paint-order:stroke;stroke:var(--cp-bg);stroke-width:4px;stroke-linejoin:round}
-  #bouncer .poolTag{fill:var(--cp-chip);stroke:var(--cp-chip-line);stroke-width:1;transition:fill var(--dur-state) var(--ease-quart),stroke var(--dur-state) var(--ease-quart)}
-  #bouncer.flash .poolTag{fill:color-mix(in srgb,var(--lava) 28%,var(--cp-chip));stroke:var(--lava);stroke-width:1.4}
+  #bouncer text{transition:fill var(--dur-state) var(--ease-quart)}
+  #bouncer.flash text{fill:var(--cp-ro)}
   #ro-ep .robg{fill:transparent;stroke:transparent;transition:fill var(--dur-state) var(--ease-quart),stroke var(--dur-state) var(--ease-quart)}
   #ro-ep.flash .robg{fill:color-mix(in srgb,var(--cp-ro) 18%,var(--cp-bg));stroke:var(--cp-ro);stroke-width:1.2}
   /* flow labels get a halo matching what they sit on */
@@ -150,7 +161,7 @@
   .gone{opacity:0!important}
   #t-sync{transition:opacity var(--dur-state) var(--ease-quart)}
   /* HTML overlays */
-  #panel{position:absolute;left:1010px;top:110px;width:240px;height:700px;background:var(--surface);border:1.5px solid var(--line-soft);border-radius:14px;padding:14px 14px 10px;box-sizing:border-box;color:var(--ink);display:flex;flex-direction:column}
+  #panel{position:absolute;left:1010px;top:58px;width:240px;height:767px;background:var(--surface);border:1.5px solid var(--line-soft);border-radius:14px;padding:14px 14px 10px;box-sizing:border-box;color:var(--ink);display:flex;flex-direction:column}
   #panel .k{font-size:10.5px;letter-spacing:.12em;font-weight:700;color:var(--muted)}
   #panel h3{margin:6px 0 6px;font-size:17px;line-height:1.2}
   #panel p{margin:0 0 6px;font-size:12.5px;line-height:1.42;color:var(--muted);min-height:124px}
@@ -192,6 +203,7 @@
     <marker id="ah-wal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF3621"/></marker>
     <marker id="ah-page" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2272B4"/></marker>
     <marker id="ah-layer" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FFAB00"/></marker>
+    <marker id="ah-api" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-api"/></marker>
     <marker id="ah-pq" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00A972"/></marker>
     <marker id="ah-sync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7A4FD6"/></marker>
     <marker id="ah-cdf" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B8F8F"/></marker>
@@ -205,77 +217,84 @@
     <path d="M13.7194 6.60746L7.25506 10.338L0.332928 6.35214L0 6.53654L0 9.43016L7.25506 13.6004L13.7194 9.88406V11.416L7.25506 15.1465L0.332928 11.1607L0 11.3451L0 11.8415L7.25506 16.0117L14.4962 11.8415V8.94789L14.1633 8.76349L7.25506 12.7351L0.776832 9.01881L0.776832 7.4869L7.25506 11.2032L14.4962 7.033V4.18193L14.1356 3.96917L7.25506 7.92661L1.10976 4.40888L7.25506 0.876967L12.3045 3.78477L12.7484 3.52945V3.17484L7.25506 0.0117187L0 4.18193L0 4.63583L7.25506 8.80605L13.7194 5.07555V6.60746Z" fill="#FF3621"/>
   </g>
   <text x="100" y="32" class="title">Lakebase under the hood</text>
-  <text x="100" y="50" class="sub" id="sub">Clients connect through control-plane endpoints to one stateless Postgres compute on shared storage</text>
+  <text x="100" y="50" class="sub" id="sub">Clients connect through serverless data plane endpoints to one stateless Postgres compute on shared storage</text>
 
   <!-- ===================== CLIENTS + CONTROL PLANE (fixed above the core in every phase) ===================== -->
   <g id="clients">
-    <rect x="40" y="58" width="950" height="58" rx="14" class="topbox"/>
-    <text x="420" y="79" class="tophead">Postgres Clients &amp; Drivers</text>
-    <text x="714" y="79" class="topsub">SSL Required  OAuth or Password Auth</text>
-    <g id="cli-pgadmin" class="node sn clientChip green"><rect x="54" y="92" width="60" height="28" rx="7"/><text x="84" y="110">pgAdmin</text></g>
-    <g id="cli-psql" class="node sn clientChip green"><rect x="122" y="92" width="44" height="28" rx="7"/><text x="144" y="110">psql</text></g>
-    <g id="cli-dbeaver" class="node sn clientChip green"><rect x="174" y="92" width="62" height="28" rx="7"/><text x="205" y="110">DBeaver</text></g>
-    <g id="cli-curl" class="node sn clientChip green"><rect x="244" y="92" width="44" height="28" rx="7"/><text x="266" y="110">curl</text></g>
-    <g id="cli-jdbc" class="node sn clientChip"><rect x="296" y="92" width="50" height="28" rx="7"/><text x="321" y="110">JDBC</text></g>
-    <g id="cli-psycopg" class="node sn clientChip"><rect x="354" y="92" width="76" height="28" rx="7"/><text x="392" y="110">psycopg3</text></g>
-    <g id="cli-sqlalchemy" class="node sn clientChip"><rect x="438" y="92" width="94" height="28" rx="7"/><text x="485" y="110">SQLAlchemy</text></g>
-    <g id="cli-node" class="node sn clientChip"><rect x="540" y="92" width="62" height="28" rx="7"/><text x="571" y="110">Node.js</text></g>
-    <g id="cli-go" class="node sn clientChip"><rect x="610" y="92" width="36" height="28" rx="7"/><text x="628" y="110">Go</text></g>
-    <g id="cli-rust" class="node sn clientChip"><rect x="654" y="92" width="46" height="28" rx="7"/><text x="677" y="110">Rust</text></g>
-    <g id="cli-ccpp" class="node sn clientChip"><rect x="708" y="92" width="56" height="28" rx="7"/><text x="736" y="110">C/C++</text></g>
-    <g id="cli-dataapi" class="node sn clientChip api"><rect x="772" y="92" width="168" height="28" rx="7"/><text x="856" y="110">Data API (PostgREST)</text></g>
-    <text x="515" y="138" class="domain">.database.&lt;region&gt;.cloud.databricks.com</text>
-    <path id="p-cli-1" class="flow q" d="M 84 120 C 84 166, 300 194, 515 226"/>
-    <path id="p-cli-2" class="flow q" d="M 205 120 C 205 170, 360 198, 515 226"/>
-    <path id="p-cli-3" class="flow q" d="M 485 120 C 485 171, 500 198, 515 226"/>
-    <path id="p-cli-4" class="flow q" d="M 321 120 C 321 168, 418 196, 515 226"/>
+    <rect x="40" y="58" width="950" height="68" rx="14" class="topbox"/>
+    <text x="60" y="79" class="clabel">POSTGRES CLIENTS &amp; DRIVERS</text>
+    <text x="970" y="79" class="topsub" text-anchor="end">SSL Required  OAuth or Password Auth</text>
+    <g id="cli-pgadmin" class="node sn clientChip green"><rect x="54" y="88" width="60" height="28" rx="7"/><text x="84" y="106">pgAdmin</text></g>
+    <g id="cli-psql" class="node sn clientChip green"><rect x="122" y="88" width="44" height="28" rx="7"/><text x="144" y="106">psql</text></g>
+    <g id="cli-dbeaver" class="node sn clientChip green"><rect x="174" y="88" width="62" height="28" rx="7"/><text x="205" y="106">DBeaver</text></g>
+    <g id="cli-curl" class="node sn clientChip green"><rect x="244" y="88" width="44" height="28" rx="7"/><text x="266" y="106">curl</text></g>
+    <g id="cli-jdbc" class="node sn clientChip"><rect x="296" y="88" width="50" height="28" rx="7"/><text x="321" y="106">JDBC</text></g>
+    <g id="cli-psycopg" class="node sn clientChip"><rect x="354" y="88" width="76" height="28" rx="7"/><text x="392" y="106">psycopg3</text></g>
+    <g id="cli-sqlalchemy" class="node sn clientChip"><rect x="438" y="88" width="94" height="28" rx="7"/><text x="485" y="106">SQLAlchemy</text></g>
+    <g id="cli-node" class="node sn clientChip"><rect x="540" y="88" width="62" height="28" rx="7"/><text x="571" y="106">Node.js</text></g>
+    <g id="cli-go" class="node sn clientChip"><rect x="610" y="88" width="36" height="28" rx="7"/><text x="628" y="106">Go</text></g>
+    <g id="cli-rust" class="node sn clientChip"><rect x="654" y="88" width="46" height="28" rx="7"/><text x="677" y="106">Rust</text></g>
+    <g id="cli-ccpp" class="node sn clientChip"><rect x="708" y="88" width="56" height="28" rx="7"/><text x="736" y="106">C/C++</text></g>
+    <g id="cli-dataapi" class="node sn clientChip api"><rect x="772" y="88" width="168" height="28" rx="7"/><text x="856" y="106">Data API (PostgREST)</text></g>
     <rect x="40" y="144" width="950" height="118" rx="14" class="topbox"/>
-    <text x="60" y="160" class="toplabel">CONTROL PLANE</text>
+    <!-- client -> endpoint lines stay at the resting gray; only the endpoint -> primary legs light up -->
+    <path id="p-cd-1" class="flow rest" d="M 84 116 C 84 128, 285 126, 285 175 L 285 185 Q 285 207 228 207"/>
+    <path id="p-cd-2" class="flow rest" d="M 144 116 C 144 128, 285 126, 285 175 L 285 185 Q 285 207 228 207"/>
+    <path id="p-cd-3" class="flow rest" d="M 205 116 C 205 128, 285 126, 285 175 L 285 185 Q 285 207 228 207"/>
+    <path id="p-cd-4" class="flow rest" d="M 266 116 C 266 128, 285 126, 285 175 L 285 185 Q 285 207 228 207"/>
+    <path id="p-cp-1" class="flow rest" d="M 321 116 C 321 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-cp-2" class="flow rest" d="M 392 116 C 392 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-cp-3" class="flow rest" d="M 485 116 C 485 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-cp-4" class="flow rest" d="M 571 116 C 571 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-cp-5" class="flow rest" d="M 628 116 C 628 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-cp-6" class="flow rest" d="M 677 116 C 677 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-cp-7" class="flow rest" d="M 736 116 C 736 150, 300 160, 300 200 Q 300 226 271 226"/>
+    <path id="p-ca-1" class="flow rest" d="M 856 116 C 856 135, 320 140, 320 215 Q 320 250 308 250"/>
+    <text x="515" y="139" class="domain">.database.&lt;region&gt;.cloud.databricks.com</text>
+    <text x="60" y="165" class="clabel">SERVERLESS DATA PLANE</text>
     <text x="120" y="184" class="epHead rw">READ-WRITE (R/W)</text>
-    <text x="515" y="176" class="epHead mid">ENDPOINT TYPE</text>
+    <text x="840" y="184" class="epHead mid">ENDPOINT TYPE</text>
     <g id="rw-ep">
-      <text x="72" y="211" class="epText">ep-&lt;primary-endpoint-id&gt;</text>
-      <text x="72" y="230" class="epText">ep-&lt;primary-endpoint-id&gt;-pooler</text>
-      <text x="72" y="247" class="epText api sm">ep-&lt;primary-endpoint-id&gt;/&lt;domain&gt;/api/2.0</text>
-      <text x="72" y="259" class="epText api sm">/workspace/&lt;workspace-id&gt;/rest/&lt;pgdatabase&gt;</text>
+      <text id="ep-direct" x="72" y="211" class="epText">ep-&lt;primary-endpoint-id&gt;</text>
+      <text id="ep-pool" x="72" y="230" class="epText">ep-&lt;primary-endpoint-id&gt;-pooler</text>
+      <g id="ep-api">
+        <text x="72" y="247" class="epText api sm">ep-&lt;primary-endpoint-id&gt;/&lt;domain&gt;/api/2.0</text>
+        <text x="72" y="259" class="epText api sm">/workspace/&lt;workspace-id&gt;/rest/&lt;pgdatabase&gt;</text>
+      </g>
     </g>
-    <text x="515" y="211" class="epMid">Direct Connection</text>
-    <path id="p-bc" class="flow q" d="M 515 226 C 515 246, 380 246, 270 270"/>
-    <g id="bouncer">
-      <rect x="444" y="217" width="142" height="31" rx="8" class="poolTag"/>
-      <text x="515" y="231" class="epMid">Connection pooling</text>
-      <text x="515" y="243" class="epMid small">(PgBouncer)</text>
-    </g>
-    <text x="515" y="257" class="epMid api halo">Data API</text>
+    <text x="840" y="211" class="epMid">Direct Connection</text>
+    <g id="bouncer"><text x="840" y="230" class="epMid">Connection pooling</text></g>
+    <text x="840" y="253" class="epMid api">Data API</text>
     <g id="ro-ep" class="reveal" data-level="2">
-      <rect x="680" y="188" width="286" height="74" rx="10" class="robg"/>
-      <text x="742" y="184" class="epHead ro">READ-ONLY (R/O)</text>
-      <text x="694" y="211" class="epText">ep-&lt;replica-endpoint-id&gt;-ro</text>
-      <text x="694" y="230" class="epText">ep-&lt;replica-endpoint-id&gt;-ro-pooler</text>
-      <text x="694" y="247" class="epText api sm">ep-&lt;secondary-endpoint-id&gt;/&lt;domain&gt;/api/2.0</text>
-      <text x="694" y="259" class="epText api sm">/workspace/&lt;workspace-id&gt;/rest/&lt;pgdatabase&gt;</text>
+      <rect x="426" y="188" width="286" height="74" rx="10" class="robg"/>
+      <text x="488" y="184" class="epHead ro">READ-ONLY (R/O)</text>
+      <text x="440" y="211" class="epText">ep-&lt;replica-endpoint-id&gt;-ro</text>
+      <text x="440" y="230" class="epText">ep-&lt;replica-endpoint-id&gt;-ro-pooler</text>
+      <text x="440" y="247" class="epText api sm">ep-&lt;secondary-endpoint-id&gt;/&lt;domain&gt;/api/2.0</text>
+      <text x="440" y="259" class="epText api sm">/workspace/&lt;workspace-id&gt;/rest/&lt;pgdatabase&gt;</text>
     </g>
-    <g id="b-bc" class="badge"><rect x="348" y="150" width="334" height="24" rx="12"/><text x="515" y="166"></text></g>
+    <g id="b-bc" class="badge"><rect x="348" y="147" width="334" height="24" rx="12"/><text x="515" y="163"></text></g>
   </g>
 
   <!-- ===================== CORE (zooms out in phase 3; wrapper shifts it 160px down so the zoomed compute stays anchored at y=270) ===================== -->
   <g id="core">
     <g transform="translate(0,160)">
     <!-- Compute band -->
-    <rect x="40" y="110" width="950" height="160" rx="14" class="band"/>
-    <text x="60" y="134" class="bandlbl">COMPUTE BARE METAL HOSTS</text>
-    <text x="930" y="134" class="tierD" text-anchor="end">Governed by workspace boundary</text>
-    <g id="pg1" class="node pg"><rect x="120" y="148" width="300" height="98" rx="12"/><text x="270" y="193" class="nt">PostgreSQL</text><text x="270" y="217" class="ns">Stateless micro-VM · primary (R/W)</text></g>
+    <rect x="40" y="134" width="950" height="160" rx="14" class="band"/>
+    <text x="60" y="155" class="clabel" data-box="40,134">POSTGRES COMPUTE</text>
+    <text x="930" y="155" class="tierD" text-anchor="end">Governed by workspace boundary</text>
+    <g id="pg1" class="node pg"><rect x="120" y="184" width="300" height="86" rx="12"/><text x="270" y="224" class="nt">PostgreSQL</text><text x="270" y="247" class="ns">Stateless micro-VM · primary (R/W)</text></g>
     <g class="reveal" data-level="2">
-      <g id="pg2" class="node pg"><rect x="580" y="148" width="300" height="98" rx="12"/><text x="730" y="193" class="nt">PostgreSQL</text><text x="730" y="217" class="ns">Stateless micro-VM · read replica (R/O)</text></g>
+      <g id="pg2" class="node pg"><rect x="580" y="184" width="300" height="86" rx="12"/><text x="730" y="224" class="nt">PostgreSQL</text><text x="730" y="247" class="ns">Stateless micro-VM · read replica (R/O)</text></g>
     </g>
 
     <!-- Storage band -->
     <rect x="40" y="330" width="950" height="335" rx="14" class="band s"/>
-    <text x="60" y="354" class="bandlbl">MULTI-TENANT STORAGE</text>
+    <text x="60" y="351" class="clabel" data-box="40,330">MULTI-TENANT STORAGE</text>
     <!-- Yellow outline: multi-tenant storage = pageservers + safekeepers (object storage sits outside) -->
-    <rect id="mts-outline" x="52" y="338" width="912" height="194" rx="12" fill="none" stroke="#FFAB00" stroke-width="2.5"/>
+    <rect id="mts-outline" x="78" y="371" width="884" height="167" rx="12" fill="none" stroke="#FFAB00" stroke-width="2.5"/>
 
+    <g transform="translate(0,8)">
     <!-- Pageservers -->
     <rect x="90" y="372" width="370" height="150" rx="12" class="tier"/>
     <text x="108" y="396" class="tierT">Pageservers ×2</text>
@@ -294,6 +313,7 @@
     <g id="sk1" class="node sn"><rect x="575" y="436" width="112" height="54" rx="9"/><text x="631" y="459">safekeeper-1</text><text x="631" y="475" class="small">AZ-a</text></g>
     <g id="sk2" class="node sn"><rect x="699" y="436" width="112" height="54" rx="9"/><text x="755" y="459">safekeeper-2</text><text x="755" y="475" class="small">AZ-b</text></g>
     <g id="sk3" class="node sn"><rect x="823" y="436" width="112" height="54" rx="9"/><text x="879" y="459">safekeeper-3</text><text x="879" y="475" class="small">AZ-c</text></g>
+    </g>
 
     <!-- Object storage -->
     <rect x="90" y="542" width="860" height="108" rx="12" class="tier"/>
@@ -304,51 +324,58 @@
     <g id="os-wal" class="node seg"><rect x="675" y="580" width="260" height="58" rx="8"/><text x="805" y="604">WAL archive</text><text x="805" y="621" class="small">history for PITR &amp; branching</text></g>
 
     <!-- Core flow paths -->
-    <path id="p-pr-1"   class="flow page"  d="M 190 436 L 190 248"/>
+    <path id="p-pr-1"   class="flow page"  d="M 190 444 L 190 272"/>
     <g class="reveal" data-level="2">
-      <path id="p-pr-2" class="flow page"  d="M 380 436 C 380 330, 640 330, 640 248"/>
-      <text x="650" y="276" class="lbl w">↑ Page reads (replica)</text>
+      <path id="p-pr-2" class="flow page"  d="M 380 444 C 380 340, 640 340, 640 272"/>
+      <text x="650" y="314" class="lbl">↑ Page reads (replica)</text>
     </g>
-    <path id="p-wal-1"  class="flow wal"   d="M 330 246 C 330 330, 631 330, 631 434"/>
-    <path id="p-wal-2"  class="flow wal"   d="M 345 246 C 345 320, 755 320, 755 434"/>
-    <path id="p-wal-3"  class="flow wal"   d="M 360 246 C 360 310, 879 310, 879 434"/>
-    <path id="p-ack"    class="flow ack"   d="M 605 436 C 605 360, 405 360, 405 248"/>
-    <path id="p-sk-ps"  class="flow wal"   d="M 575 463 L 447 463"/>
-    <path id="p-layers" class="flow layer" d="M 190 490 L 190 578"/>
-    <path id="p-parquet" class="flow pq"   d="M 365 490 C 365 540, 525 530, 525 578"/>
-    <path id="p-archive" class="flow wal"  d="M 790 490 L 790 578"/>
+    <path id="p-wal-1"  class="flow wal"   d="M 330 270 C 330 340, 631 330, 631 442"/>
+    <path id="p-wal-2"  class="flow wal"   d="M 345 270 C 345 330, 755 320, 755 442"/>
+    <path id="p-wal-3"  class="flow wal"   d="M 360 270 C 360 320, 879 310, 879 442"/>
+    <path id="p-ack"    class="flow ack"   d="M 605 444 C 605 360, 405 360, 405 272"/>
+    <path id="p-sk-ps"  class="flow wal"   d="M 575 471 L 447 471"/>
+    <path id="p-layers" class="flow layer" d="M 190 498 L 190 578"/>
+    <path id="p-parquet" class="flow pq"   d="M 365 498 C 365 540, 525 530, 525 578"/>
+    <path id="p-archive" class="flow wal"  d="M 790 498 L 790 578"/>
 
     <!-- Core flow labels -->
     <text x="180" y="318" class="lbl w" text-anchor="end">↑ Page reads</text>
     <text x="448" y="352" class="lbl">commit ack</text>
-    <text x="511" y="455" class="lbl w" text-anchor="middle">← WAL</text>
+    <text x="511" y="463" class="lbl w" text-anchor="middle">← WAL</text>
     <text x="200" y="536" class="lbl w">↓ Layers</text>
     <text x="452" y="536" class="lbl w" text-anchor="end">↓ Parquet</text>
     <text x="800" y="536" class="lbl w">↓ WAL archive</text>
 
     <!-- Core badges -->
-    <g id="b-pg1" class="badge"><rect x="155" y="136" width="230" height="24" rx="12"/><text x="270" y="152"></text></g>
-    <g id="b-pg2" class="badge"><rect x="610" y="136" width="240" height="24" rx="12"/><text x="730" y="152"></text></g>
-    <g id="b-ps"  class="badge"><rect x="135" y="360" width="280" height="24" rx="12"/><text x="275" y="376"></text></g>
-    <g id="b-sk"  class="badge"><rect x="655" y="360" width="200" height="24" rx="12"/><text x="755" y="376"></text></g>
+    <g id="b-pg1" class="badge"><rect x="155" y="172" width="230" height="24" rx="12"/><text x="270" y="188"></text></g>
+    <g id="b-pg2" class="badge"><rect x="610" y="172" width="240" height="24" rx="12"/><text x="730" y="188"></text></g>
+    <g id="b-ps"  class="badge"><rect x="135" y="368" width="280" height="24" rx="12"/><text x="275" y="384"></text></g>
+    <g id="b-sk"  class="badge"><rect x="655" y="368" width="200" height="24" rx="12"/><text x="755" y="384"></text></g>
     <g id="b-os"  class="badge"><rect x="400" y="530" width="250" height="24" rx="12"/><text x="525" y="546"></text></g>
 
     <g id="packets-core"></g>
   </g>
   </g>
 
+  <!-- endpoint -> primary legs: drawn above the core so they reach the PostgreSQL box -->
+  <g id="client-legs">
+    <path id="p-ep-direct" class="flow direct" d="M 66 207 L 54 207 Q 48 207 48 213 L 48 270 Q 48 276 54 276 L 216 276 Q 230 276 230 290 L 230 342"/>
+    <path id="p-ep-pool" class="flow q" d="M 66 226 L 62 226 Q 56 226 56 232 L 56 265 Q 56 271 62 271 L 246 271 Q 260 271 260 285 L 260 342"/>
+    <path id="p-ep-api" class="flow api" d="M 66 250 Q 64 250 64 254 L 64 260 Q 64 266 70 266 L 276 266 Q 290 266 290 280 L 290 342"/>
+  </g>
+
   <!-- ===================== PHASE 3a: Lakehouse / Unity Catalog + Synced tables ===================== -->
   <g id="lh-sync" class="reveal" data-level="3">
-    <rect x="683" y="270" width="307" height="366" rx="14" class="band"/>
-    <text x="701" y="291" class="bandlbl">LAKEHOUSE · UNITY CATALOG</text>
-    <g id="pipe" class="node sn purple"><rect x="700" y="300" width="273" height="44" rx="9"/><text x="836.5" y="318" class="bt">Synced table pipeline</text><text x="836.5" y="334" class="small">managed Lakeflow · snapshot / triggered / continuous</text></g>
-    <g id="uc-src" class="node sn purple"><rect x="700" y="366" width="273" height="44" rx="9"/><text x="836.5" y="384" class="bt">analytics.gold.user_profiles</text><text x="836.5" y="400" class="small">UC source · Delta, Iceberg or view</text></g>
-    <path id="p-sync-src" class="flow sync" d="M 836.5 366 L 836.5 346"/>
-    <path id="p-sync" class="flow sync" d="M 700 314 L 673 314 L 673 275 L 244 275 Q 230 275 230 285 L 230 293"/>
-    <text x="845" y="360" class="lbl w">↑ sync</text>
-    <text id="t-sync" x="398" y="290" class="lbl w" text-anchor="middle">← synced rows into Postgres</text>
+    <rect x="683" y="286" width="307" height="350" rx="14" class="band"/>
+    <text x="703" y="307" class="clabel">LAKEHOUSE · UNITY CATALOG</text>
+    <g id="pipe" class="node sn purple"><rect x="700" y="316" width="273" height="40" rx="9"/><text x="836.5" y="332" class="bt">Synced table pipeline</text><text x="836.5" y="347" class="small">managed Lakeflow · snapshot / triggered / continuous</text></g>
+    <g id="uc-src" class="node sn purple"><rect x="700" y="376" width="273" height="40" rx="9"/><text x="836.5" y="392" class="bt">analytics.gold.user_profiles</text><text x="836.5" y="407" class="small">UC source · Delta, Iceberg or view</text></g>
+    <path id="p-sync-src" class="flow sync" d="M 836.5 376 L 836.5 358"/>
+    <path id="p-sync" class="flow sync" d="M 700 336 L 673 336 L 673 291 L 296 291 Q 282 291 282 301 L 282 317"/>
+    <text x="845" y="371" class="lbl w">↑ sync</text>
+    <text id="t-sync" x="398" y="305" class="lbl w" text-anchor="middle">← synced rows into Postgres</text>
     <!-- Snapshot mode: bulk write straight into the layer files (routed below the core), then one transaction via the primary -->
-    <path id="p-snap" class="flow sync" d="M 700 330 L 677 330 L 677 644 L 172 644 L 172 621"/>
+    <path id="p-snap" class="flow sync" d="M 700 348 L 677 348 L 677 644 L 172 644 L 172 621"/>
     <text x="420" y="658" class="lbl o" text-anchor="middle">↑ snapshot: bulk write to layer files</text>
   </g>
 
@@ -365,7 +392,7 @@
   <!-- ===================== PHASE 3c: Managed DR ===================== -->
   <g id="dr" class="reveal" data-level="5">
     <rect x="40" y="654" width="627" height="171" rx="14" class="band s"/>
-    <text x="60" y="676" class="bandlbl">SECONDARY REGION · LAKEBASE MANAGED DR</text>
+    <text x="60" y="675" class="clabel">SECONDARY REGION · LAKEBASE MANAGED DR</text>
     <g id="sec-pg" class="node pg idle"><rect x="70" y="692" width="270" height="80" rx="12"/><text x="205" y="726" class="nt">PostgreSQL</text><text x="205" y="750" class="ns" id="sec-pg-sub">secondary · idle until failover</text></g>
     <g id="sec-data" class="node seg indigo"><rect x="377" y="750" width="272" height="56" rx="8"/><text x="550" y="764">Lakebase data (replica copy)</text><text x="550" y="781" class="small">behind primary by the replication lag</text></g>
     <path id="p-dr" class="flow dr" d="M 630 627 L 630 738"/>
@@ -377,7 +404,7 @@
   <!-- ===================== PHASE 3d: Lakehouse//RT (Reyden) ===================== -->
   <g id="lh-rt" class="reveal" data-level="6">
     <rect x="683" y="654" width="307" height="171" rx="14" class="band"/>
-    <text x="701" y="676" class="bandlbl">LAKEHOUSE//RT</text>
+    <text x="703" y="675" class="clabel">LAKEHOUSE//RT</text>
     <g id="rt" class="node sn rt"><rect x="700" y="690" width="273" height="52" rx="9"/><text x="836.5" y="711" class="bt">Lakehouse//RT</text><text x="836.5" y="728" class="small">Reyden engine · read-only OLAP · high QPS</text></g>
     <g id="rt-dash" class="node sn rt"><rect x="700" y="766" width="273" height="46" rx="9"/><text x="836.5" y="785" class="bt">Live dashboards &amp; apps</text><text x="836.5" y="801" class="small">sub-second aggregates</text></g>
     <path id="p-rt-1" class="flow rt" d="M 360 620 L 360 647 L 836.5 647 L 836.5 688"/>
@@ -386,7 +413,7 @@
   </g>
 
   <!-- Global badges (kept outside the dimmable groups) -->
-  <g id="b-pipe" class="badge"><rect x="696.5" y="416" width="280" height="24" rx="12"/><text x="836.5" y="432"></text></g>
+  <g id="b-pipe" class="badge"><rect x="696.5" y="419" width="280" height="24" rx="12"/><text x="836.5" y="435"></text></g>
   <g id="b-cdf"  class="badge"><rect x="696.5" y="444" width="280" height="24" rx="12"/><text x="836.5" y="460"></text></g>
   <g id="b-hist" class="badge"><rect x="696.5" y="540" width="280" height="24" rx="12"/><text x="836.5" y="556"></text></g>
   <g id="b-sec"  class="badge"><rect x="55" y="680" width="300" height="24" rx="12"/><text x="205" y="696"></text></g>
@@ -434,7 +461,7 @@
   const ease = t => 1 - Math.pow(1 - t, 4);   // brand ease-out-quart
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const COLORS = {wal:'#FF3621', page:'#2272B4', layer:'#FFAB00', pq:'#00A972', ack:'#00A972', sync:'#7A4FD6', sbatch:'#7A4FD6', cdf:'#0B8F8F', batch:'#0B8F8F', dr:'#4F5FD8', rt:'#D9480F', q:'var(--q)'};
+  const COLORS = {wal:'#FF3621', page:'#2272B4', layer:'#FFAB00', pq:'#00A972', ack:'#00A972', sync:'#7A4FD6', sbatch:'#7A4FD6', cdf:'#0B8F8F', batch:'#0B8F8F', dr:'#4F5FD8', rt:'#D9480F', q:'var(--q)', qd:'var(--green)', qa:'var(--cp-api)'};
   function makeShape(kind){
     const g = document.createElementNS(NS, 'g');
     const c = COLORS[kind];
@@ -458,20 +485,26 @@
   function send(pathId, kind, dur, opts = {}){
     const path = $(pathId); const el = makeShape(kind);
     (path.closest('#core') ? $('packets-core') : $('packets')).appendChild(el);
+    path.dataset.n = (+path.dataset.n || 0) + 1; path.classList.add('live');
     const p = {path, el, len: path.getTotalLength(), start: simT, dur: RM.matches ? 1 : dur, onArrive: opts.onArrive};
     place(p, 0); packets.push(p);
   }
+  // line goes back to gray once its last packet arrives (held briefly under reduced motion so the route is still seen)
+  function settle(path){ const off = () => { path.dataset.n = Math.max(0, (+path.dataset.n || 0) - 1); if (!+path.dataset.n) path.classList.remove('live'); };
+    if (RM.matches) after(600, off); else off(); }
   function place(p, t){ const pt = p.path.getPointAtLength(p.len * ease(t)); p.el.setAttribute('transform', `translate(${pt.x},${pt.y})`); }
 
   function flash(id, ms = 500){ const n = $(id); n.classList.add('flash'); after(ms, () => n.classList.remove('flash')); }
-  function badge(id, text, cls = '', ms = 0){ const b = $(id); b.querySelector('text').textContent = text; b.setAttribute('class', 'badge show ' + cls); if (ms) after(ms, () => b.classList.remove('show')); }
+  function badge(id, text, cls = '', ms = 0){ const b = $(id); b.querySelector('text').textContent = text; b.setAttribute('class', 'badge show ' + cls);
+    // only the latest text's timer may hide the badge (an older timer would cut a newer message short)
+    const tok = b._tok = (b._tok || 0) + 1; if (ms) after(ms, () => { if (b._tok === tok) b.classList.remove('show'); }); }
 
   function tick(){
     timers.sort((a, b) => a.at - b.at);
     while (timers.length && timers[0].at <= simT) timers.shift().fn();
     for (const p of packets) {
       const t = (simT - p.start) / p.dur;
-      if (t >= 1) { p.el.remove(); p.done = true; if (p.onArrive) p.onArrive(); continue; }
+      if (t >= 1) { p.el.remove(); p.done = true; settle(p.path); if (p.onArrive) p.onArrive(); continue; }
       place(p, t);
     }
     packets = packets.filter(p => !p.done);
@@ -482,16 +515,25 @@
   // ---------- phase / level handling ----------
   // 1 = one compute, 2 = + read replica, 3 = + synced tables, 4 = + CDF, 5 = + managed DR
   const SUB = {
-    1: 'Clients connect through control-plane endpoints to one stateless Postgres compute on shared storage',
+    1: 'Clients connect through serverless data plane endpoints to one stateless Postgres compute on shared storage',
     2: 'Add a read replica: more compute, same storage, no data copied',
     3: 'Synced tables: Unity Catalog data served from Lakebase',
     4: 'Lakebase CDF: every Postgres change lands in the lakehouse',
     5: 'Lakebase Managed DR: storage-layer replication to another region',
     6: 'Lakehouse//RT: real-time OLAP on Lakebase data, no copy'
   };
+  // endpoint -> primary legs end on the PostgreSQL box, which moves when the core zooms out (phase 3)
+  const LEG_D = {
+    'p-ep-direct': ['M 66 207 L 54 207 Q 48 207 48 213 L 48 270 Q 48 276 54 276 L 216 276 Q 230 276 230 290 L 230 342', 'M 66 207 L 54 207 Q 48 207 48 213 L 48 270 Q 48 276 54 276 L 201 276 Q 215 276 215 290 L 215 317'],
+    'p-ep-pool': ['M 66 226 L 62 226 Q 56 226 56 232 L 56 265 Q 56 271 62 271 L 246 271 Q 260 271 260 285 L 260 342', 'M 66 226 L 62 226 Q 56 226 56 232 L 56 265 Q 56 271 62 271 L 221 271 Q 235 271 235 285 L 235 317'],
+    'p-ep-api': ['M 66 250 Q 64 250 64 254 L 64 260 Q 64 266 70 266 L 276 266 Q 290 266 290 280 L 290 342', 'M 66 250 Q 64 250 64 254 L 64 260 Q 64 266 70 266 L 241 266 Q 255 266 255 280 L 255 317'],
+  };
   function applyLevel(lv){
+    for (const id in LEG_D) $(id).setAttribute('d', LEG_D[id][lv >= 3 ? 1 : 0]);
     document.querySelectorAll('.reveal').forEach(g => g.classList.toggle('shown', +g.dataset.level <= lv));
     $('core').style.transform = lv >= 3 ? 'translate(13.6px,91.8px) scale(0.66)' : 'none';
+    document.querySelectorAll('#core .clabel').forEach(t => { const [bx, by] = t.dataset.box.split(',');
+      t.style.transformOrigin = `${bx}px ${by}px`; t.style.transform = lv >= 3 ? `scale(${1/0.66})` : 'none'; });
     $('sub').textContent = SUB[lv];
   }
   function setFailover(on){
@@ -500,13 +542,19 @@
     $('sec-pg').classList.toggle('active', on);
     $('sec-pg-sub').textContent = on ? 'promoted to primary (R/W)' : 'secondary \u00b7 idle until failover';
   }
-
-  // ---------- clients: a query from a client chip through control-plane pg_bouncer onto the front end ----------
-  const CLI = [['cli-pgadmin','p-cli-1'],['cli-dbeaver','p-cli-2'],['cli-sqlalchemy','p-cli-3'],['cli-jdbc','p-cli-4']];
+  // ---------- clients: a query from a client chip through its serverless data plane endpoint onto the primary ----------
+  // direct clients -> ep-<id> (green leg); pooled -> ep-<id>-pooler (served by PgBouncer); Data API -> the /api/2.0 endpoint
+  // indexes 0-3 keep the clients the stages already used
+  const CLI = [['cli-pgadmin','p-cd-1','direct'],['cli-dbeaver','p-cd-3','direct'],['cli-sqlalchemy','p-cp-3','pool'],['cli-jdbc','p-cp-1','pool'],
+               ['cli-psql','p-cd-2','direct'],['cli-curl','p-cd-4','direct'],['cli-psycopg','p-cp-2','pool'],['cli-node','p-cp-4','pool'],
+               ['cli-go','p-cp-5','pool'],['cli-rust','p-cp-6','pool'],['cli-ccpp','p-cp-7','pool'],['cli-dataapi','p-ca-1','api']];
+  const EP = {direct: ['ep-direct','p-ep-direct','qd'], pool: ['ep-pool','p-ep-pool','q'], api: ['ep-api','p-ep-api','qa']};
   function clientQuery(i, then){
-    flash(CLI[i][0], 700);
-    send(CLI[i][1], 'q', 420, {onArrive: () => { flash('bouncer', 600);
-      send('p-bc', 'q', 560, {onArrive: () => { flash('pg1'); if (then) then(); }});
+    const [chip, path, type] = CLI[i], [ep, leg, kind] = EP[type];
+    flash(chip, 700);
+    send(path, kind, 420, {onArrive: () => {
+      flash(ep, 600); if (type === 'pool') flash('bouncer', 600);
+      send(leg, kind, 560, {onArrive: () => { flash('pg1'); if (then) then(); }});
     }});
   }
 
@@ -537,10 +585,11 @@
     });
   }
   // Synced tables: UC source -> managed pipeline -> rows written into Postgres (then the normal write path)
-  function syncRows(){
+  // withBadge = false keeps a stage's own pipeline badge steady (Continuous step); otherwise each batch shows its own
+  function syncRows(withBadge = true){
     flash('uc-src');
     send('p-sync-src', 'sync', 700, {onArrive: () => {
-      flash('pipe'); badge('b-pipe', 'Sync pipeline \u00b7 continuous mode', 'purple', 1500);
+      flash('pipe'); if (withBadge) badge('b-pipe', 'Sync pipeline \u00b7 continuous mode', 'purple', 1500);
       send('p-sync', 'sync', 1500, {onArrive: () => { flash('pg1'); badge('b-pg1', 'Apply synced rows', 'purple', 900); after(500, () => commit()); }});
     }});
   }
@@ -581,23 +630,24 @@
   const P1 = 'Phase 1 \u00b7 One compute', P2 = 'Phase 2 \u00b7 Read replica', P3A = 'Phase 3a \u00b7 Synced tables', P3B = 'Phase 3b \u00b7 Lakebase CDF', P3C = 'Phase 3c \u00b7 Managed DR', P3D = 'Phase 3d \u00b7 Lakehouse//RT', PALL = 'All together';
   const WRITE = ['p-wal-1','p-wal-2','p-wal-3','p-ack'];
   const STAGES = [
-    { ph: P1, lv: 1, t: 'Any Postgres client', on: ['p-cli-1','p-cli-2','p-cli-3','p-cli-4','p-bc'], dur: 9000,
+    { ph: P1, lv: 1, t: 'Any Postgres client', on: ['p-ep-direct','p-ep-pool','p-ep-api'], dur: 9000,
       src: 'Databricks docs: Lakebase connection strings (SSL always required) and API guide (SQL clients, drivers, Data API); your description (client list)',
       d: 'Any Postgres-compatible client can connect: pgAdmin, psql, DBeaver, JDBC, psycopg3, SQLAlchemy, the Data API (PostgREST), or drivers for Node.js, Go, Rust, C/C++ and curl. Every connection is SSL-encrypted (sslmode=require) and authenticated with an OAuth token or a native Postgres password.',
       run(){
-        ['cli-pgadmin','cli-psql','cli-dbeaver','cli-jdbc','cli-psycopg','cli-sqlalchemy','cli-dataapi'].forEach((c,i) => after(300+i*420, () => flash(c, 900)));
+        ['cli-pgadmin','cli-psql','cli-dbeaver','cli-jdbc','cli-psycopg','cli-sqlalchemy'].forEach((c,i) => after(300+i*420, () => flash(c, 900)));
+        after(2820, () => clientQuery(11));
         after(1500, () => badge('b-bc', 'SSL required \u2713 OAuth or Postgres password', 'lava', 2800));
         after(1700, () => clientQuery(0)); after(3900, () => clientQuery(1)); after(6100, () => clientQuery(3));
         after(7500, () => badge('b-pg1', 'Session lands on the front end', 'blue', 1500));
       } },
-    { ph: P1, lv: 1, t: 'Control plane: endpoints & pooling', on: ['p-cli-1','p-cli-2','p-cli-3','p-cli-4','p-bc'], dur: 8200,
+    { ph: P1, lv: 1, t: 'Serverless data plane: endpoints & pooling', on: ['p-ep-direct','p-ep-pool','p-ep-api'], dur: 8200,
       src: 'Your lakebase_architecture.md (endpoint DNS patterns); Databricks docs: Lakebase connection pooling (PgBouncer, transaction mode, 10,000 client connections, native Postgres password) and connection strings',
-      d: 'Connections arrive at a workspace endpoint in the control plane. The read-write endpoint \u2014 and, once a read replica is running, the read-only endpoint \u2014 each expose a direct DNS name and a pooled one ending in -pooler. Pooled connections are served by pg_bouncer in transaction mode (a server connection is held only for one transaction), supporting up to 10,000 concurrent clients with native Postgres password authentication (not OAuth roles).',
+      d: 'Connections arrive at a workspace endpoint in the serverless data plane. The read-write endpoint \u2014 and, once a read replica is running, the read-only endpoint \u2014 each expose a direct DNS name and a pooled one ending in -pooler. Pooled connections are served by pg_bouncer in transaction mode (a server connection is held only for one transaction), supporting up to 10,000 concurrent clients with native Postgres password authentication (not OAuth roles).',
       run(){
         badge('b-bc', 'pg_bouncer \u00b7 many clients \u2192 few back-end sessions', '', 3000);
-        after(500, () => clientQuery(2)); after(2100, () => clientQuery(0)); after(3700, () => clientQuery(1));
+        after(500, () => clientQuery(2)); after(2100, () => clientQuery(6)); after(3700, () => clientQuery(0));
         after(4900, () => badge('b-bc', 'Burst of clients \u2192 one pooled session', '', 2600));
-        after(5300, () => { clientQuery(0); clientQuery(2); clientQuery(3); });
+        after(5300, () => { clientQuery(3); clientQuery(7); clientQuery(8); clientQuery(9); });
       } },
     { ph: P1, lv: 1, t: 'Write path: commit', on: WRITE, dur: 5200, src: S.arch,
       d: 'A single stateless Postgres compute handles both reads and writes. It streams WAL to three safekeepers, and a transaction commits once a quorum (2 of 3) acknowledges it.',
@@ -612,10 +662,10 @@
     { ph: P1, lv: 1, t: 'WAL archive', on: ['p-archive'], dur: 4000, src: S.deck,
       d: 'Safekeepers archive WAL to durable, zone-redundant object storage: the history behind point-in-time restore and branching.',
       run(){ badge('b-sk', 'Archive WAL segments', 'lava'); every(420, 3400, archive); } },
-    { ph: P1, lv: 1, t: 'Read path: same compute', on: ['p-cli-1','p-cli-2','p-bc','p-pr-1'], dur: 9500, src: S.arch,
+    { ph: P1, lv: 1, t: 'Read path: same compute', on: ['p-ep-direct','p-pr-1'], dur: 9500, src: S.arch,
       d: 'A client query misses the compute\u2019s buffer cache, so the same compute requests a page at an LSN. The pageserver reconstructs it and returns it. Only pageservers read from object storage.',
       run(){ clientQuery(0, () => pageRead(1)); after(4400, () => clientQuery(1, () => pageRead(1))); } },
-    { ph: P1, lv: 1, t: 'One compute, all flows', on: ['p-cli-1','p-cli-2','p-cli-3','p-cli-4','p-bc',...WRITE,'p-sk-ps','p-layers','p-parquet','p-archive','p-pr-1'], dur: 9000, src: S.arch + '; ' + S.deck,
+    { ph: P1, lv: 1, t: 'One compute, all flows', on: ['p-ep-direct','p-ep-pool','p-ep-api',...WRITE,'p-sk-ps','p-layers','p-parquet','p-archive','p-pr-1'], dur: 9000, src: S.arch + '; ' + S.deck,
       d: 'All phase 1 flows together: clients query through pg_bouncer, one compute writes WAL and reads pages, while storage persists, archives and serves the data.',
       run(){ after(800, () => clientQuery(0)); after(5000, () => clientQuery(2));
              every(2000, 8000, () => commit()); every(450, 8600, streamWal); every(1100, 8600, flushLayer);
@@ -623,14 +673,14 @@
              after(1200, () => pageRead(1)); after(5200, () => pageRead(1)); } },
 
     { ph: P2, lv: 2, t: 'Add a read replica', on: ['p-pr-2'], dur: 6800, src: S.rr,
-      d: 'A read replica is another compute attached to the same storage. Nothing is copied, so it is ready in seconds with no extra storage cost, and it scales (and scales to zero) on its own. Its read-only endpoint appears in the control plane: -ro and -ro-pooler DNS names.',
+      d: 'A read replica is another compute attached to the same storage. Nothing is copied, so it is ready in seconds with no extra storage cost, and it scales (and scales to zero) on its own. Its read-only endpoint appears in the serverless data plane: -ro and -ro-pooler DNS names.',
       run(){ flash('pg2', 900); flash('ro-ep', 2200); badge('b-bc', 'Read-only endpoint live \u00b7 -ro / -ro-pooler DNS', 'blue', 2800); badge('b-pg2', 'New compute \u00b7 ready in seconds', '', 1800); after(2600, () => pageRead(2)); } },
     { ph: P2, lv: 2, t: 'Read scaling', on: [...WRITE,'p-sk-ps','p-pr-1','p-pr-2'], dur: 9000, src: S.rr,
       d: 'Writes still go only to the primary. Reads spread across the primary and the replica, and both fetch pages from the same pageservers.',
       run(){ every(2200, 8000, () => commit()); every(500, 8600, streamWal);
              after(600, () => pageRead(2)); after(2000, () => pageRead(1)); after(3600, () => pageRead(2)); after(5200, () => pageRead(1)); after(6600, () => pageRead(2)); } },
 
-    { ph: P3A, lv: 3, sub: 'a', t: 'Synced tables: Snapshot', on: ['p-sync-src','p-snap',...WRITE,'p-pr-2'], dur: 30000,
+    { ph: P3A, lv: 3, sub: 'a', t: 'Synced tables: Snapshot', on: ['p-sync-src','p-snap',...WRITE,'p-pr-2'], dur: 23500,
       src: 'Your description (bulk write to layer files, then one transaction via the primary); sync modes: ' + S.sync,
       d: 'Snapshot mode copies the full Unity Catalog table. The pipeline writes the rows directly into layer files in storage, bypassing Postgres, then fires one transaction through the primary.',
       run(){
@@ -639,10 +689,11 @@
         after(1600, () => every(500, 12500, () => { flash('uc-src');
           send('p-sync-src', 'sync', 600, {onArrive: () => { flash('pipe');
             send('p-snap', 'sync', 2400, {onArrive: () => { flash('os-layers'); badge('b-os', 'Snapshot rows \u2192 layer files', 'purple', 900); }}); }}); }));
-        after(17500, () => { badge('b-pipe', 'Snapshot written \u2192 one transaction', 'purple');
+        // finale: the snapshot closes with one small commit through the primary (not a Triggered batch), then the table is readable
+        after(17300, () => { badge('b-pipe', 'Snapshot complete \u00b7 table live', 'purple');
           $('p-snap').classList.remove('on'); ['p-sync','t-sync'].forEach(id => $(id).classList.remove('gone')); $('p-sync').classList.add('on');
-          send('p-sync', 'sync', 1500, {onArrive: () => { flash('pg1'); badge('b-pg1', 'Snapshot transaction', 'purple', 900); after(500, () => commit()); }}); });
-        after(23500, () => pageRead(2, 'SELECT \u2026 user_profiles_synced'));
+          send('p-sync', 'sync', 1500, {onArrive: () => { flash('pg1'); badge('b-pg1', 'Snapshot committed \u00b7 table live', 'purple', 1400); after(500, () => commit()); }}); });
+        after(20500, () => pageRead(2, 'SELECT \u2026 user_profiles_synced'));
       } },
     { ph: P3A, lv: 3, sub: 'b', t: 'Synced tables: Triggered', on: ['p-sync-src','p-sync',...WRITE,'p-pr-2'], dur: 30000, src: S.sync,
       d: 'Triggered mode runs on a schedule or on demand. Each run applies the changes since the last run as one incremental batch, written through the primary, then waits for the next trigger.',
@@ -657,7 +708,7 @@
     { ph: P3A, lv: 3, sub: 'c', t: 'Synced tables: Continuous', on: ['p-sync-src','p-sync',...WRITE,'p-pr-2'], dur: 30000, src: S.sync,
       d: 'Continuous mode streams changes from the Delta source to the primary in a slow, steady flow, keeping the Postgres table within seconds of the source.',
       run(){
-        after(1400, () => { badge('b-pipe', 'Continuous \u00b7 streaming changes', 'purple'); every(1500, 27500, syncRows); });
+        after(1400, () => { badge('b-pipe', 'Continuous \u00b7 streaming changes', 'purple'); every(1500, 27500, () => syncRows(false)); });
         after(10000, () => pageRead(2, 'SELECT \u2026 user_profiles_synced')); after(21000, () => pageRead(2, 'SELECT \u2026 user_profiles_synced'));
       } },
 
@@ -681,8 +732,8 @@
              after(1500, () => every(3200, 12000, rtQuery)); } },
 
     { ph: PALL, lv: 6, t: 'Everything together', on: 'ALL', dur: 12000, src: 'All sources above',
-      d: 'Clients query through the control plane, one shared storage layer serves the primary and the replica, the lakehouse in both directions (synced tables in, CDF out), Lakehouse//RT analytics on the Parquet copy, and a secondary region for disaster recovery.',
-      run(){ after(600, () => clientQuery(1)); after(4600, () => clientQuery(3)); every(2000, 11000, () => commit()); every(500, 11500, streamWal); every(1200, 11500, flushLayer);
+      d: 'Clients query through the serverless data plane, one shared storage layer serves the primary and the replica, the lakehouse in both directions (synced tables in, CDF out), Lakehouse//RT analytics on the Parquet copy, and a secondary region for disaster recovery.',
+      run(){ after(600, () => clientQuery(1)); after(4600, () => clientQuery(3)); after(8600, () => clientQuery(11)); every(2000, 11000, () => commit()); every(500, 11500, streamWal); every(1200, 11500, flushLayer);
              after(400, () => every(1200, 11000, flushParquet)); every(1000, 11500, archive);
              after(1500, () => pageRead(1)); after(3500, () => pageRead(2)); after(8000, () => pageRead(2));
              after(2500, syncRows); after(7000, syncRows);
@@ -702,11 +753,12 @@
     const li = document.createElement('li'); li.innerHTML = `<b>${s.label}</b><span>${s.t}</span>`; li.onclick = () => go(i); list.appendChild(li); items.push(li);
   });
 
-  const ALL_FLOWS = [...document.querySelectorAll('.flow')].map(p => p.id).filter(id => id !== 'p-sec-read' && id !== 'p-snap');
+  const ALL_FLOWS = [...document.querySelectorAll('.flow:not(.rest)')].map(p => p.id).filter(id => id !== 'p-sec-read' && id !== 'p-snap');
 
   function go(i){
     stageIdx = (i + STAGES.length) % STAGES.length; const s = STAGES[stageIdx];
     timers = []; packets.forEach(p => p.el.remove()); packets = []; cdfBuf = 0;
+    document.querySelectorAll('.flow').forEach(p => { p.classList.remove('live'); p.dataset.n = 0; });
     document.querySelectorAll('.flash').forEach(n => n.classList.remove('flash'));
     document.querySelectorAll('.node.sn').forEach(n => n.classList.remove('blue'));
     document.querySelectorAll('.badge').forEach(b => b.classList.remove('show'));
